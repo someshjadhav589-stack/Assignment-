@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Reflection Tree</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f9f8f5;
+    --surface: #ffffff;
+    --surface2: #f4f3ef;
+    --border: rgba(0,0,0,0.1);
+    --text: #1a1a18;
+    --text2: #5a5a56;
+    --text3: #9a9a94;
+    --accent: #3c3489;
+    --accent-light: #eeedfe;
+    --teal: #0f6e56;
+    --teal-light: #e1f5ee;
+    --coral: #993c1d;
+    --coral-light: #faece7;
+    --amber: #854f0b;
+    --amber-light: #faeeda;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #18181a;
+      --surface: #222224;
+      --surface2: #2a2a2c;
+      --border: rgba(255,255,255,0.1);
+      --text: #e8e8e2;
+      --text2: #a0a09a;
+      --text3: #666660;
+      --accent: #afa9ec;
+      --accent-light: #26215c;
+      --teal: #5dcaa5;
+      --teal-light: #04342c;
+      --coral: #f0997b;
+      --coral-light: #4a1b0c;
+      --amber: #ef9f27;
+      --amber-light: #412402;
+    }
+  }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px 80px;
+    line-height: 1.6;
+  }
+
+  .shell {
+    width: 100%;
+    max-width: 600px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+  }
+  .logo {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .date-label {
+    font-size: 13px;
+    color: var(--text3);
+  }
+
+  /* Progress */
+  .progress-bar {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 40px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* Axis indicator */
+  .axis-pills {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .axis-pill {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--text3);
+    transition: all 0.3s;
+  }
+  .axis-pill.active-locus   { background: var(--accent-light); color: var(--accent); border-color: transparent; }
+  .axis-pill.active-orient  { background: var(--teal-light); color: var(--teal); border-color: transparent; }
+  .axis-pill.active-radius  { background: var(--amber-light); color: var(--amber); border-color: transparent; }
+  .axis-pill.done { opacity: 0.4; }
+
+  /* Node display */
+  .node-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 28px 24px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.35s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .node-type-badge {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 12px;
+  }
+
+  .node-text {
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.55;
+    color: var(--text);
+  }
+
+  .node-text.reflection-text {
+    font-size: 16px;
+    color: var(--text2);
+    font-style: italic;
+    border-left: 2px solid var(--accent);
+    padding-left: 16px;
+    margin-top: 4px;
+  }
+
+  /* Options */
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .option-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 13px 16px;
+    font-size: 15px;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .option-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+  .option-btn.selected {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* Continue button */
+  .continue-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 16px;
+    padding: 11px 20px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .continue-btn:hover { opacity: 0.85; }
+  .continue-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* Summary card */
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.35s ease;
+  }
+  .summary-heading {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 20px;
+  }
+  .summary-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  .summary-row:first-of-type { border-top: none; }
+  .summary-axis-tag {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+  .tag-locus  { background: var(--accent-light); color: var(--accent); }
+  .tag-orient { background: var(--teal-light); color: var(--teal); }
+  .tag-radius { background: var(--amber-light); color: var(--amber); }
+  .summary-text {
+    font-size: 15px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  /* End screen */
+  .end-screen {
+    text-align: center;
+    padding: 40px 20px;
+    animation: fadeUp 0.4s ease;
+  }
+  .end-icon {
+    width: 56px; height: 56px;
+    background: var(--accent-light);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 22px;
+  }
+  .end-title {
+    font-size: 22px;
+    font-weight: 500;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+  .end-sub {
+    font-size: 15px;
+    color: var(--text2);
+    max-width: 400px;
+    margin: 0 auto 28px;
+    line-height: 1.6;
+  }
+  .restart-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 20px;
+    font-size: 14px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .restart-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Bridge / start nodes */
+  .bridge-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 24px;
+    margin-bottom: 20px;
+    font-size: 15px;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: fadeUp 0.3s ease;
+  }
+  .bridge-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* Path breadcrumbs (debug-style) */
+  .path-tracker {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .path-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+  .path-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .path-item {
+    font-size: 11px;
+    padding: 2px 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    color: var(--text3);
+    font-family: monospace;
+  }
+
+  /* Tooltip for signal */
+  .signal-badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: var(--surface2);
+    color: var(--text3);
+    margin-top: 12px;
+    font-family: monospace;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="header">
+    <span class="logo">Reflection Tree</span>
+    <span class="date-label" id="date-label"></span>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+
+  <div class="axis-pills">
+    <div class="axis-pill" id="pill-locus">Axis 1 · Locus</div>
+    <div class="axis-pill" id="pill-orient">Axis 2 · Orientation</div>
+    <div class="axis-pill" id="pill-radius">Axis 3 · Radius</div>
+  </div>
+
+  <div id="main"></div>
+
+</div>
+
+<script>
+// ─── TREE DATA ───────────────────────────────────────────────────────────────
+
+const NODES = {
+  START: {
+    id:"START", type:"start",
+    text:"Good evening. Take a breath. This isn't a performance review — it's a quiet look at who you were today. No right answers. Just honest ones.",
+    next:"A1_OPEN"
+  },
+
+  // ── AXIS 1: LOCUS ──────────────────────────────────────────────────────────
+  A1_OPEN: {
+    id:"A1_OPEN", type:"question", axis:"locus",
+    text:"If today were a weather report, what would it be?",
+    options:["Clear skies — things went my way","Cloudy with patches of sun","A storm I had to navigate","Overcast — hard to read"],
+    route:(ans)=> ["Clear skies — things went my way","Cloudy with patches of sun"].includes(ans) ? "A1_Q_AGENCY_HIGH" : "A1_Q_AGENCY_LOW"
+  },
+
+  A1_Q_AGENCY_HIGH: {
+    id:"A1_Q_AGENCY_HIGH", type:"question", axis:"locus",
+    text:"When something went well today, what made it happen?",
+    options:["I had prepared — it showed","The team came through","I adapted when it mattered","Honestly, timing and luck"],
+    route:(ans)=> ["I had prepared — it showed","I adapted when it mattered"].includes(ans) ? "A1_Q_CHOICE_INT" : "A1_Q_CHOICE_EXT"
+  },
+
+  A1_Q_AGENCY_LOW: {
+    id:"A1_Q_AGENCY_LOW", type:"question", axis:"locus",
+    text:"When things got difficult today, what was your first instinct?",
+    options:["Figure out what I could still control","Wait for something to shift","Push through on my own","Feel stuck and unsure what to do"],
+    route:(ans)=> ["Figure out what I could still control","Push through on my own"].includes(ans) ? "A1_Q_CHOICE_INT" : "A1_Q_CHOICE_EXT"
+  },
+
+  A1_Q_CHOICE_INT: {
+    id:"A1_Q_CHOICE_INT", type:"question", axis:"locus", signal:"axis1:internal",
+    text:"Think of one specific moment today where you made a call — big or small. What did you choose?",
+    options:["I changed my approach mid-task","I asked for help instead of guessing","I let something go that wasn't mine to fix","I set a boundary or said no to something"],
+    route:()=>"A1_R_INTERNAL"
+  },
+
+  A1_Q_CHOICE_EXT: {
+    id:"A1_Q_CHOICE_EXT", type:"question", axis:"locus", signal:"axis1:external",
+    text:"Today's difficulties — looking back, was there a moment where you had more influence than you used?",
+    options:["Yes — I could have spoken up sooner","Yes — I could have changed my approach","Maybe — I'm still not sure","No — it really was out of my hands"],
+    route:(ans)=> ans === "No — it really was out of my hands" ? "A1_R_EXTERNAL" : "A1_R_GROWING"
+  },
+
+  A1_R_INTERNAL: {
+    id:"A1_R_INTERNAL", type:"reflection", axis:"locus", signal:"axis1:internal",
+    text:"You stayed in the driver's seat today. That's not the same as controlling outcomes — it's choosing your response while outcomes are still uncertain. That's what agency actually looks like.",
+    next:"BRIDGE_1_2"
+  },
+
+  A1_R_GROWING: {
+    id:"A1_R_GROWING", type:"reflection", axis:"locus", signal:"axis1:growing",
+    text:"You can see the moment — even in hindsight — where your hand was present. That awareness is real. Growth mindset isn't about perfection; it's about noticing choices after the fact so you can catch them earlier next time.",
+    next:"BRIDGE_1_2"
+  },
+
+  A1_R_EXTERNAL: {
+    id:"A1_R_EXTERNAL", type:"reflection", axis:"locus", signal:"axis1:external",
+    text:"Some days, the walls really are walls. Acknowledging that isn't weakness — it's accurate. The question worth carrying forward: in situations like this, what's the smallest lever you do have?",
+    next:"BRIDGE_1_2"
+  },
+
+  BRIDGE_1_2: {
+    id:"BRIDGE_1_2", type:"bridge",
+    text:"We've looked at how you handled things. Now let's shift — from how you responded, to what you gave.",
+    next:"A2_OPEN"
+  },
+
+  // ── AXIS 2: ORIENTATION ────────────────────────────────────────────────────
+  A2_OPEN: {
+    id:"A2_OPEN", type:"question", axis:"orient",
+    text:"Which of these best captures a moment from your workday today?",
+    options:["I helped someone with something outside my scope","I felt my contributions weren't properly credited","I did something extra without being asked","I was frustrated others weren't pulling their weight"],
+    route:(ans)=> ["I helped someone with something outside my scope","I did something extra without being asked"].includes(ans) ? "A2_Q_CONTRIB" : "A2_Q_ENTITLE"
+  },
+
+  A2_Q_CONTRIB: {
+    id:"A2_Q_CONTRIB", type:"question", axis:"orient",
+    text:"That extra effort — what was driving it?",
+    options:["Genuine care for the person or outcome","I knew the team needed it","It felt like the right thing to do","I hoped it would be noticed"],
+    route:(ans)=> ans === "I hoped it would be noticed" ? "A2_R_CONTRIB_MIXED" : "A2_R_CONTRIB_PURE"
+  },
+
+  A2_Q_ENTITLE: {
+    id:"A2_Q_ENTITLE", type:"question", axis:"orient",
+    text:"The frustration about credit or others' effort — underneath that, what were you really wanting?",
+    options:["To feel that my work matters","For the team to actually function well","Recognition I haven't been getting","Fairness — I give a lot and feel it's not reciprocated"],
+    route:(ans)=> ["To feel that my work matters","For the team to actually function well"].includes(ans) ? "A2_R_ENTITLE_SOFT" : "A2_R_ENTITLE_AWARE"
+  },
+
+  A2_R_CONTRIB_PURE: {
+    id:"A2_R_CONTRIB_PURE", type:"reflection", axis:"orient", signal:"axis2:contribution",
+    text:"Contribution without expectation of return is one of the rarest things in organizational life. You brought it today. That's Organizational Citizenship Behavior in its most honest form — discretionary effort for something beyond yourself.",
+    next:"BRIDGE_2_3"
+  },
+
+  A2_R_CONTRIB_MIXED: {
+    id:"A2_R_CONTRIB_MIXED", type:"reflection", axis:"orient", signal:"axis2:mixed",
+    text:"You gave — and you wanted it seen. That's honest, and it's very human. The question worth sitting with: if no one had noticed, would you have done it anyway? The answer tells you a lot about where your motivation lives.",
+    next:"BRIDGE_2_3"
+  },
+
+  A2_R_ENTITLE_SOFT: {
+    id:"A2_R_ENTITLE_SOFT", type:"reflection", axis:"orient", signal:"axis2:entitlement_soft",
+    text:"Wanting your work to matter and wanting the team to work — those aren't entitlement. They're legitimate needs. The gap between what you're expecting and what you're experiencing is worth exploring with someone you trust.",
+    next:"BRIDGE_2_3"
+  },
+
+  A2_R_ENTITLE_AWARE: {
+    id:"A2_R_ENTITLE_AWARE", type:"reflection", axis:"orient", signal:"axis2:entitlement_aware",
+    text:"Recognition hunger and fairness frustration are signals — they point to a real gap between what you're investing and what you feel is coming back. Before deciding the world owes you more, it's worth asking: have you told anyone what you need?",
+    next:"BRIDGE_2_3"
+  },
+
+  BRIDGE_2_3: {
+    id:"BRIDGE_2_3", type:"bridge",
+    text:"We've looked at what you gave. Now let's widen the lens — beyond yourself and your team, to the fuller picture of today.",
+    next:"A3_OPEN"
+  },
+
+  // ── AXIS 3: RADIUS ─────────────────────────────────────────────────────────
+  A3_OPEN: {
+    id:"A3_OPEN", type:"question", axis:"radius",
+    text:"When you think about today's biggest challenge, who was in your mind?",
+    options:["Mostly me — it was my problem to solve","My immediate team — we were all affected","A specific colleague who had it harder than me","The customer or end user we ultimately serve"],
+    route:(ans,idx)=>{
+      if(idx===0) return "A3_Q_SELF";
+      if(idx===1) return "A3_Q_TEAM";
+      return "A3_Q_WIDE";
+    }
+  },
+
+  A3_Q_SELF: {
+    id:"A3_Q_SELF", type:"question", axis:"radius", signal:"axis3:self",
+    text:"Fair — some problems are yours to carry. Was there anyone else today whose experience you paused to consider?",
+    options:["Yes — I checked in on a colleague","Yes — I thought about how my work affects others downstream","Not really — I was heads-down all day","I was too stretched to think that far"],
+    route:(ans)=> ["Yes — I checked in on a colleague","Yes — I thought about how my work affects others downstream"].includes(ans) ? "A3_R_SELF_EXPANDING" : "A3_R_SELF_NARROW"
+  },
+
+  A3_Q_TEAM: {
+    id:"A3_Q_TEAM", type:"question", axis:"radius", signal:"axis3:team",
+    text:"You were thinking team. Did your sense of concern reach further — to people your work ultimately affects?",
+    options:["Yes — I thought about our customers","Yes — I considered the downstream impact on other teams","Not consciously, but maybe implicitly","No — the team was as far as I got"],
+    route:(ans)=> ["Yes — I thought about our customers","Yes — I considered the downstream impact on other teams"].includes(ans) ? "A3_R_TEAM_WIDE" : "A3_R_TEAM_BOUNDED"
+  },
+
+  A3_Q_WIDE: {
+    id:"A3_Q_WIDE", type:"question", axis:"radius", signal:"axis3:altrocentric",
+    text:"You were thinking beyond yourself. What made that possible today?",
+    options:["A specific interaction that shifted my perspective","I've been practicing thinking this way","The situation naturally brought others into focus","I'm not sure — it just happened"],
+    route:()=>"A3_R_ALTROCENTRIC"
+  },
+
+  A3_R_SELF_EXPANDING: {
+    id:"A3_R_SELF_EXPANDING", type:"reflection", axis:"radius", signal:"axis3:expanding",
+    text:"Even in a heads-down day, you made space for someone else. That's Maslow's self-transcendence in a small act — the move from 'what do I need' to 'what does someone else need from me.' Small, but real.",
+    next:"SUMMARY"
+  },
+
+  A3_R_SELF_NARROW: {
+    id:"A3_R_SELF_NARROW", type:"reflection", axis:"radius", signal:"axis3:self_narrow",
+    text:"A stretched day narrows the lens — that's biology, not failure. But worth noting: some of the tension you carry may be amplified by staying inside your own frame. Tomorrow, even one moment of genuine curiosity about how a colleague is doing can shift something.",
+    next:"SUMMARY"
+  },
+
+  A3_R_TEAM_WIDE: {
+    id:"A3_R_TEAM_WIDE", type:"reflection", axis:"radius", signal:"axis3:wide",
+    text:"Your concern crossed organizational boundaries today — that's not common. People who hold the customer in mind while navigating internal pressures are doing something genuinely hard. That quality drives trust, and trust drives everything.",
+    next:"SUMMARY"
+  },
+
+  A3_R_TEAM_BOUNDED: {
+    id:"A3_R_TEAM_BOUNDED", type:"reflection", axis:"radius", signal:"axis3:team_bounded",
+    text:"Team-level thinking is already beyond the default — most people stay inside their own head. The growth edge from here is wondering: who does our team's work ultimately reach? Keeping that person in mind can reframe even mundane tasks.",
+    next:"SUMMARY"
+  },
+
+  A3_R_ALTROCENTRIC: {
+    id:"A3_R_ALTROCENTRIC", type:"reflection", axis:"radius", signal:"axis3:altrocentric",
+    text:"You naturally held a wide frame today — beyond yourself, beyond your team, all the way to the person your work ultimately reaches. Maslow called this self-transcendence: not the absence of self-interest, but the presence of something larger. This is rare, and it matters.",
+    next:"SUMMARY"
+  },
+
+  // ── SUMMARY & END ──────────────────────────────────────────────────────────
+  SUMMARY: {
+    id:"SUMMARY", type:"summary",
+    next:"CLOSE_Q"
+  },
+
+  CLOSE_Q: {
+    id:"CLOSE_Q", type:"question",
+    text:"One thing to carry into tomorrow. What would be most useful?",
+    options:["A reminder to notice where I have choice","An intention to give without expecting return","A moment to think about someone beyond my immediate circle","Just to show up — today was enough"],
+    route:()=>"END"
+  },
+
+  END: {
+    id:"END", type:"end"
+  }
+};
+
+// ─── SUMMARY TEMPLATES ────────────────────────────────────────────────────────
+const SUMMARIES = {
+  axis1: {
+    "axis1:internal": "You stayed in the driver's seat — you saw your hand in what unfolded.",
+    "axis1:growing":  "You're developing your sense of agency — awareness is the first move.",
+    "axis1:external": "Today's weight came from outside. Carry forward: where's the smallest lever?"
+  },
+  axis2: {
+    "axis2:contribution":      "You gave without scorekeeping today.",
+    "axis2:mixed":             "You gave, and you wanted it seen — honest and human.",
+    "axis2:entitlement_soft":  "What looked like frustration pointed to legitimate unmet needs.",
+    "axis2:entitlement_aware": "Recognition hunger is real — and worth naming directly."
+  },
+  axis3: {
+    "axis3:altrocentric":  "Your lens reached past yourself — all the way to the person your work serves.",
+    "axis3:wide":          "You held the customer in mind while navigating internal complexity.",
+    "axis3:expanding":     "Even in a tight day, you made room for someone else.",
+    "axis3:team_bounded":  "Team-level thinking is your floor — the ceiling is the customer.",
+    "axis3:self_narrow":   "A stretched day narrows the lens. Tomorrow: one outward glance."
+  }
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let state = {
+  currentId: "START",
+  answers: {},
+  signals: { axis1: null, axis2: null, axis3: null },
+  path: [],
+  selectedOption: null,
+  totalSteps: 14,
+  stepsDone: 0
+};
+
+function reset() {
+  state = {
+    currentId:"START", answers:{}, signals:{axis1:null,axis2:null,axis3:null},
+    path:[], selectedOption:null, totalSteps:14, stepsDone:0
+  };
+  render();
+}
+
+// ─── ROUTING ─────────────────────────────────────────────────────────────────
+function advance(selectedAns, selectedIdx) {
+  const node = NODES[state.currentId];
+  state.answers[node.id] = selectedAns;
+  state.path.push(node.id);
+  state.stepsDone++;
+
+  // Record signal
+  if(node.signal) {
+    const parts = node.signal.split(":");
+    const axisKey = parts[0]; // "axis1", "axis2", "axis3"
+    state.signals[axisKey] = node.signal;
+  }
+
+  // Determine next node
+  let nextId;
+  if(node.route) {
+    nextId = node.route(selectedAns, selectedIdx);
+  } else if(node.next) {
+    nextId = node.next;
+  }
+
+  // After reflection nodes, record signal there too
+  const nextNode = NODES[nextId];
+  if(nextNode && nextNode.signal && nextNode.type === "reflection") {
+    const parts = nextNode.signal.split(":");
+    state.signals[parts[0]] = nextNode.signal;
+  }
+
+  state.currentId = nextId;
+  state.selectedOption = null;
+  render();
+}
+
+function advanceAuto(nextId) {
+  const node = NODES[state.currentId];
+  state.path.push(node.id);
+  if(node.signal) {
+    const parts = node.signal.split(":");
+    state.signals[parts[0]] = node.signal;
+  }
+  state.currentId = nextId;
+  state.selectedOption = null;
+  render();
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function getAxisForNode(node) {
+  if(!node.axis) {
+    if(["BRIDGE_1_2"].includes(node.id)) return "locus";
+    if(["BRIDGE_2_3"].includes(node.id)) return "orient";
+    if(["SUMMARY","CLOSE_Q","END"].includes(node.id)) return "done";
+    return null;
+  }
+  return node.axis;
+}
+
+function updatePills(axis) {
+  const pills = {locus:"pill-locus", orient:"pill-orient", radius:"pill-radius"};
+  Object.entries(pills).forEach(([key,id])=>{
+    const el = document.getElementById(id);
+    el.className = "axis-pill";
+    if(axis === key) el.classList.add("active-"+key);
+    if(axis === "done") el.classList.add("done");
+  });
+  // If we're on orient, mark locus as done
+  if(axis === "orient") document.getElementById("pill-locus").classList.add("done");
+  if(axis === "radius") {
+    document.getElementById("pill-locus").classList.add("done");
+    document.getElementById("pill-orient").classList.add("done");
+  }
+  if(axis === "done") {
+    document.getElementById("pill-locus").classList.add("done");
+    document.getElementById("pill-orient").classList.add("done");
+    document.getElementById("pill-radius").classList.add("done");
+  }
+}
+
+function updateProgress() {
+  const pct = Math.min(100, Math.round((state.stepsDone / state.totalSteps) * 100));
+  document.getElementById("progress").style.width = pct + "%";
+}
+
+function render() {
+  const node = NODES[state.currentId];
+  if(!node) return;
+
+  const axis = getAxisForNode(node);
+  updatePills(axis);
+  updateProgress();
+
+  const main = document.getElementById("main");
+
+  if(node.type === "start") {
+    main.innerHTML = `
+      <div class="node-card">
+        <div class="node-type-badge">Evening check-in</div>
+        <p class="node-text">${node.text}</p>
+        <button class="continue-btn" onclick="advanceAuto('${node.next}')">Begin &rarr;</button>
+      </div>`;
+    return;
+  }
+
+  if(node.type === "bridge") {
+    main.innerHTML = `
+      <div class="bridge-card">
+        <div class="bridge-dot"></div>
+        <span>${node.text}</span>
+      </div>`;
+    setTimeout(()=>advanceAuto(node.next), 1400);
+    return;
+  }
+
+  if(node.type === "question") {
+    const optionsHtml = node.options.map((opt,i)=>
+      `<button class="option-btn" onclick="selectOption(${i},'${opt.replace(/'/g,"&#39;")}')">${opt}</button>`
+    ).join("");
+    main.innerHTML = `
+      <div class="node-card">
+        <div class="node-type-badge">Reflection question</div>
+        <p class="node-text">${node.text}</p>
+        <div class="options-list" id="options-list">${optionsHtml}</div>
+      </div>`;
+    return;
+  }
+
+  if(node.type === "reflection") {
+    main.innerHTML = `
+      <div class="node-card">
+        <div class="node-type-badge">Insight</div>
+        <p class="node-text reflection-text">${node.text}</p>
+        ${node.signal ? `<span class="signal-badge">${node.signal}</span>` : ""}
+        <br>
+        <button class="continue-btn" onclick="advanceAuto('${node.next}')">Continue &rarr;</button>
+      </div>`;
+    // Record reflection signal
+    if(node.signal) {
+      const parts = node.signal.split(":");
+      state.signals[parts[0]] = node.signal;
+    }
+    return;
+  }
+
+  if(node.type === "summary") {
+    const s1 = state.signals.axis1 ? SUMMARIES.axis1[state.signals.axis1] : "You moved through today.";
+    const s2 = state.signals.axis2 ? SUMMARIES.axis2[state.signals.axis2] : "You gave something.";
+    const s3 = state.signals.axis3 ? SUMMARIES.axis3[state.signals.axis3] : "You held a frame.";
+
+    main.innerHTML = `
+      <div class="summary-card">
+        <div class="summary-heading">Today's reflection</div>
+        <div class="summary-row">
+          <span class="summary-axis-tag tag-locus">Locus</span>
+          <p class="summary-text">${s1}</p>
+        </div>
+        <div class="summary-row">
+          <span class="summary-axis-tag tag-orient">Orientation</span>
+          <p class="summary-text">${s2}</p>
+        </div>
+        <div class="summary-row">
+          <span class="summary-axis-tag tag-radius">Radius</span>
+          <p class="summary-text">${s3}</p>
+        </div>
+      </div>
+      <div style="text-align:right;margin-top:-8px;margin-bottom:20px;">
+        <button class="continue-btn" onclick="advanceAuto('${node.next}')">One last question &rarr;</button>
+      </div>`;
+    return;
+  }
+
+  if(node.type === "end") {
+    const closing = state.answers["CLOSE_Q"] || "";
+    main.innerHTML = `
+      <div class="end-screen">
+        <div class="end-icon">&#10003;</div>
+        <h1 class="end-title">See you tomorrow.</h1>
+        <p class="end-sub">You showed up for this. That's already something.<br>
+        ${closing ? `<br>You're carrying forward: <em>${closing.toLowerCase()}</em>.` : ""}</p>
+        <button class="restart-btn" onclick="reset()">Start over &rarr;</button>
+      </div>`;
+    document.getElementById("progress").style.width = "100%";
+    return;
+  }
+}
+
+function selectOption(idx, val) {
+  state.selectedOption = {idx, val};
+  document.querySelectorAll(".option-btn").forEach((b,i)=>{
+    b.classList.toggle("selected", i===idx);
+  });
+  // Short delay then advance
+  setTimeout(()=> advance(val, idx), 280);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+document.getElementById("date-label").textContent = new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+render();
+</script>
+</body>
+</html>
